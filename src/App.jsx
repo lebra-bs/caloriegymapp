@@ -3,6 +3,7 @@ import { Flame, Dumbbell, TrendingUp, Home, Settings2, Calendar } from "lucide-r
 import { COLORS, styles, DEFAULT_GOALS } from "./lib/theme";
 import { todayStr } from "./lib/dates";
 import { safeGet, safeSet } from "./lib/storage";
+import { fetchCustomFoods, addCustomFood as addCustomFoodDb, removeCustomFood as removeCustomFoodDb } from "./lib/customFoods";
 import DashboardTab from "./tabs/DashboardTab";
 import CalendarTab from "./tabs/CalendarTab";
 import FoodTab from "./tabs/FoodTab";
@@ -26,6 +27,7 @@ export default function App() {
   const [workoutLog, setWorkoutLog] = useState({});
   const [bodyweightLog, setBodyweightLog] = useState([]);
   const [showGoals, setShowGoals] = useState(false);
+  const [customFoods, setCustomFoods] = useState([]);
 
   useEffect(() => {
     (async () => {
@@ -39,6 +41,14 @@ export default function App() {
       setFoodLog(f);
       setWorkoutLog(wo);
       setBodyweightLog(bw);
+
+      try {
+        const foods = await fetchCustomFoods();
+        setCustomFoods(foods);
+      } catch (err) {
+        console.error("Failed to load custom foods:", err);
+      }
+
       setLoaded(true);
     })();
   }, []);
@@ -122,6 +132,24 @@ export default function App() {
     setShowGoals(false);
   };
 
+  const addCustomFood = useCallback(async (food) => {
+    try {
+      const saved = await addCustomFoodDb(food);
+      setCustomFoods((prev) => [saved, ...prev]);
+    } catch (err) {
+      console.error("Failed to save custom food:", err);
+    }
+  }, []);
+
+  const removeCustomFood = useCallback(async (id) => {
+    try {
+      await removeCustomFoodDb(id);
+      setCustomFoods((prev) => prev.filter((f) => f.id !== id));
+    } catch (err) {
+      console.error("Failed to remove custom food:", err);
+    }
+  }, []);
+
   const todayEntries = foodLog[todayStr()] || [];
   const todayTotals = todayEntries.reduce(
     (acc, e) => ({
@@ -172,7 +200,7 @@ export default function App() {
         <DashboardTab todayTotals={todayTotals} goals={goals} todayExercises={todayExercises} todaySets={todaySets} />
       )}
       {tab === "food" && (
-        <FoodTab date={date} setDate={setDate} foodLog={foodLog} addFood={addFood} removeFood={removeFood} goals={goals} />
+        <FoodTab date={date} setDate={setDate} foodLog={foodLog} addFood={addFood} removeFood={removeFood} goals={goals} customFoods={customFoods} addCustomFood={addCustomFood} removeCustomFood={removeCustomFood} />
       )}
       {tab === "workout" && (
         <WorkoutTab
