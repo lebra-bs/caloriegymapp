@@ -1,19 +1,21 @@
 import { supabase } from "./supabaseClient";
 
-export async function fetchCustomFoods() {
+export async function fetchCustomFoods(userId) {
   const { data, error } = await supabase
     .from("custom_foods")
     .select("*")
+    .eq("user_id", userId)
     .order("created_at", { ascending: false });
 
   if (error) throw error;
   return data || [];
 }
 
-export async function addCustomFood(food) {
+export async function addCustomFood(userId, food) {
   const { data, error } = await supabase
     .from("custom_foods")
     .insert({
+      user_id: userId,
       name: food.name,
       calories: food.per100g.calories,
       protein: food.per100g.protein,
@@ -27,11 +29,12 @@ export async function addCustomFood(food) {
   return data;
 }
 
-export async function removeCustomFood(id) {
+export async function removeCustomFood(userId, id) {
   const { error } = await supabase
     .from("custom_foods")
     .delete()
-    .eq("id", id);
+    .eq("id", id)
+    .eq("user_id", userId);
 
   if (error) throw error;
 }

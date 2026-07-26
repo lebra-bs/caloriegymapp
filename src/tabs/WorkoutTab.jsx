@@ -1,127 +1,137 @@
 import { useState } from "react";
-import { Trash2, X } from "lucide-react";
+import { Trash2, Play, Pencil, Plus } from "lucide-react";
 import { COLORS, styles } from "../lib/theme";
-import { uid } from "../lib/dates";
-import DateNav from "../components/DateNav";
-import EmptyState from "../components/EmptyState";
-import ExerciseCombobox from "../components/ExerciseCombobox";
-import TallyMarks from "../components/TallyMarks";
+import { DEFAULT_ROUTINE } from "../lib/defaultRoutines";
+import RoutineEditor from "../components/RoutineEditor";
 
-export default function WorkoutTab({ date, setDate, workoutLog, addExercise, addSet, removeSet, removeExercise }) {
-  const [exerciseName, setExerciseName] = useState("");
-  const [setForm, setSetForm] = useState({});
-  const exercises = workoutLog[date] || [];
+export default function WorkoutTab({ routines, saveRoutines, onStartWorkout }) {
+  const [showRoutineEditor, setShowRoutineEditor] = useState(false);
+  const [editingRoutine, setEditingRoutine] = useState(null);
 
-  const submitExercise = () => {
-    if (!exerciseName.trim()) return;
-    addExercise(date, { id: uid(), name: exerciseName.trim(), sets: [] });
-    setExerciseName("");
+  const allRoutines = [DEFAULT_ROUTINE, ...routines];
+
+  const handleSaveRoutine = (routine) => {
+    const existing = routines.findIndex((r) => r.id === routine.id);
+    if (existing >= 0) {
+      const next = routines.map((r, i) => (i === existing ? routine : r));
+      saveRoutines(next);
+    } else {
+      saveRoutines([...routines, routine]);
+    }
+    setShowRoutineEditor(false);
+    setEditingRoutine(null);
   };
 
-  const submitSet = (exId) => {
-    const f = setForm[exId] || {};
-    if (!f.reps || !f.weight) return;
-    addSet(date, exId, { id: uid(), reps: Number(f.reps), weight: Number(f.weight) });
-    setSetForm({ ...setForm, [exId]: { reps: "", weight: "" } });
+  const deleteRoutine = (id) => {
+    saveRoutines(routines.filter((r) => r.id !== id));
   };
 
   return (
     <div>
-      <DateNav date={date} onChange={setDate} />
-
-      <div style={{ ...styles.card, marginBottom: "16px" }}>
-        <span style={styles.label}>Add exercise</span>
-        <div style={{ display: "flex", gap: "8px" }}>
-          <ExerciseCombobox value={exerciseName} onChange={setExerciseName} placeholder="Search exercises…" />
-          <button style={{ ...styles.btnPrimary(COLORS.olive), whiteSpace: "nowrap" }} onClick={submitExercise}>
-            Add
-          </button>
-        </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
+        <span style={{ ...styles.display, fontSize: "18px", letterSpacing: "0.04em" }}>MY ROUTINES</span>
+        <button
+          onClick={() => {
+            setEditingRoutine(null);
+            setShowRoutineEditor(true);
+          }}
+          style={{
+            ...styles.btnGhost,
+            padding: "6px 12px",
+            fontSize: "12px",
+            display: "flex",
+            alignItems: "center",
+            gap: "4px",
+          }}
+        >
+          <Plus size={12} /> New
+        </button>
       </div>
 
-      {exercises.length === 0 ? (
-        <EmptyState text="No exercises logged for this day yet." />
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          {exercises.map((ex) => {
-            const totalVolume = ex.sets.reduce((s, st) => s + st.reps * st.weight, 0);
-            const f = setForm[ex.id] || { reps: "", weight: "" };
-            return (
-              <div key={ex.id} style={styles.card}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "10px" }}>
-                  <div>
-                    <div style={{ fontSize: "15px", fontWeight: 500 }}>{ex.name}</div>
-                    <div style={{ fontSize: "11px", color: COLORS.chalkDim, marginTop: "2px" }}>
-                      {ex.sets.length} sets · {Math.round(totalVolume)} kg vol
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => removeExercise(date, ex.id)}
-                    style={{ background: "none", border: "none", color: COLORS.chalkDim, cursor: "pointer" }}
-                    aria-label="Remove exercise"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+        {allRoutines.map((routine) => {
+          const isDefault = routine.id === "default-full-body";
+          return (
+            <div key={routine.id} style={styles.card}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+                <div>
+                  <div style={{ fontSize: "15px", fontWeight: 500 }}>{routine.name}</div>
+                  {isDefault && (
+                    <div style={{ fontSize: "11px", color: COLORS.chalkDim, marginTop: "2px" }}>Template</div>
+                  )}
                 </div>
-
-                {ex.sets.length > 0 && (
-                  <div style={{ marginBottom: "10px" }}>
-                    <TallyMarks n={ex.sets.length} color={COLORS.olive} />
-                  </div>
-                )}
-
-                <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "10px" }}>
-                  {ex.sets.map((st, i) => (
+                <div style={{ display: "flex", gap: "4px" }}>
+                  <button
+                    onClick={() => onStartWorkout(JSON.parse(JSON.stringify(routine)))}
+                    style={{
+                      ...styles.btnPrimary(COLORS.olive),
+                      padding: "6px 12px",
+                      fontSize: "12px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <Play size={12} /> Start
+                  </button>
+                  {!isDefault && (
+                    <>
+                      <button
+                        onClick={() => {
+                          setEditingRoutine(routine);
+                          setShowRoutineEditor(true);
+                        }}
+                        style={{ background: "none", border: "none", color: COLORS.chalkDim, cursor: "pointer", padding: "4px" }}
+                        aria-label="Edit routine"
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        onClick={() => deleteRoutine(routine.id)}
+                        style={{ background: "none", border: "none", color: COLORS.chalkDim, cursor: "pointer", padding: "4px" }}
+                        aria-label="Delete routine"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: "3px" }}>
+                {routine.exercises.map((ex, i) => {
+                  const sets = Array.isArray(ex.setConfig)
+                    ? ex.setConfig
+                    : Array.from({ length: ex.sets || 3 }, () => ({ reps: ex.reps || 10, weight: ex.weight || 0 }));
+                  return (
                     <div
-                      key={st.id}
+                      key={i}
                       style={{
                         display: "flex",
                         justifyContent: "space-between",
-                        alignItems: "center",
-                        ...styles.mono,
-                        fontSize: "13px",
-                        padding: "4px 0",
-                        borderBottom: `1px solid ${COLORS.steel}`,
+                        fontSize: "12px",
+                        color: COLORS.chalkDim,
                       }}
                     >
-                      <span style={{ color: COLORS.chalkDim }}>Set {i + 1}</span>
-                      <span>
-                        {st.reps} reps × {st.weight} kg
-                      </span>
-                      <button
-                        onClick={() => removeSet(date, ex.id, st.id)}
-                        style={{ background: "none", border: "none", color: COLORS.chalkDim, cursor: "pointer" }}
-                        aria-label="Remove set"
-                      >
-                        <X size={13} />
-                      </button>
+                      <span>{ex.name}</span>
+                      <span style={styles.mono}>{sets.length}×{sets[0]?.reps || 10}</span>
                     </div>
-                  ))}
-                </div>
-
-                <div style={{ display: "flex", gap: "8px" }}>
-                  <input
-                    style={styles.input}
-                    placeholder="reps"
-                    inputMode="numeric"
-                    value={f.reps}
-                    onChange={(e) => setSetForm({ ...setForm, [ex.id]: { ...f, reps: e.target.value } })}
-                  />
-                  <input
-                    style={styles.input}
-                    placeholder="kg"
-                    inputMode="numeric"
-                    value={f.weight}
-                    onChange={(e) => setSetForm({ ...setForm, [ex.id]: { ...f, weight: e.target.value } })}
-                  />
-                  <button style={{ ...styles.btnGhost, whiteSpace: "nowrap" }} onClick={() => submitSet(ex.id)}>
-                    Add set
-                  </button>
-                </div>
+                  );
+                })}
               </div>
-            );
-          })}
-        </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {showRoutineEditor && (
+        <RoutineEditor
+          routine={editingRoutine}
+          onSave={handleSaveRoutine}
+          onClose={() => {
+            setShowRoutineEditor(false);
+            setEditingRoutine(null);
+          }}
+        />
       )}
     </div>
   );
