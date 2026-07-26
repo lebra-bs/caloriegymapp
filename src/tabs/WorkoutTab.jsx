@@ -4,6 +4,7 @@ import { COLORS, styles } from "../lib/theme";
 import { uid } from "../lib/dates";
 import DateNav from "../components/DateNav";
 import EmptyState from "../components/EmptyState";
+import ExerciseCombobox from "../components/ExerciseCombobox";
 import TallyMarks from "../components/TallyMarks";
 
 export default function WorkoutTab({ date, setDate, workoutLog, addExercise, addSet, removeSet, removeExercise }) {
@@ -31,7 +32,7 @@ export default function WorkoutTab({ date, setDate, workoutLog, addExercise, add
       <div style={{ ...styles.card, marginBottom: "16px" }}>
         <span style={styles.label}>Add exercise</span>
         <div style={{ display: "flex", gap: "8px" }}>
-          <input style={styles.input} placeholder="e.g. Barbell squat" value={exerciseName} onChange={(e) => setExerciseName(e.target.value)} />
+          <ExerciseCombobox value={exerciseName} onChange={setExerciseName} placeholder="Search exercises…" />
           <button style={{ ...styles.btnPrimary(COLORS.olive), whiteSpace: "nowrap" }} onClick={submitExercise}>
             Add
           </button>

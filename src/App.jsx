@@ -15,7 +15,6 @@ const TABS = [
   { id: "food", label: "Food", icon: Flame },
   { id: "workout", label: "Lift", icon: Dumbbell },
   { id: "progress", label: "Progress", icon: TrendingUp },
-  { id: "calendar", laber: "calendar", icon: Calendar}
 ];
 
 export default function App() {
@@ -148,12 +147,25 @@ export default function App() {
     <div style={styles.page}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
         <div style={{ ...styles.display, fontSize: "28px", letterSpacing: "0.06em" }}>IRON LOG</div>
-        <button
-          onClick={() => setShowGoals(true)}
-          style={{ ...styles.btnGhost, padding: "8px 10px", display: "flex", alignItems: "center", gap: "6px" }}
-        >
-          <Settings2 size={14} /> Goals
-        </button>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <button
+            onClick={() => setTab("calendar")}
+            style={{
+              ...styles.btnGhost,
+              padding: "8px 10px",
+              color: tab === "calendar" ? COLORS.rust : COLORS.chalk,
+            }}
+            aria-label="Calendar"
+          >
+            <Calendar size={16} />
+          </button>
+          <button
+            onClick={() => setShowGoals(true)}
+            style={{ ...styles.btnGhost, padding: "8px 10px", display: "flex", alignItems: "center", gap: "6px" }}
+          >
+            <Settings2 size={14} /> Goals
+          </button>
+        </div>
       </div>
 
       {tab === "dashboard" && (
