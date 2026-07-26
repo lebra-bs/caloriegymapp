@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { Flame, Dumbbell, TrendingUp, Home, Settings2 } from "lucide-react";
+import { Flame, Dumbbell, TrendingUp, Home, Settings2, Calendar } from "lucide-react";
 import { COLORS, styles, DEFAULT_GOALS } from "./lib/theme";
 import { todayStr } from "./lib/dates";
 import { safeGet, safeSet } from "./lib/storage";
 import DashboardTab from "./tabs/DashboardTab";
+import CalendarTab from "./tabs/CalendarTab";
 import FoodTab from "./tabs/FoodTab";
 import WorkoutTab from "./tabs/WorkoutTab";
 import ProgressTab from "./tabs/ProgressTab";
@@ -14,6 +15,7 @@ const TABS = [
   { id: "food", label: "Food", icon: Flame },
   { id: "workout", label: "Lift", icon: Dumbbell },
   { id: "progress", label: "Progress", icon: TrendingUp },
+  { id: "calendar", laber: "calendar", icon: Calendar}
 ];
 
 export default function App() {
@@ -171,6 +173,17 @@ export default function App() {
           removeExercise={removeExercise}
         />
       )}
+      {tab === "calendar" && (
+      <CalendarTab
+        workoutLog={workoutLog}
+        foodLog={foodLog}
+        onSelectDate={(d) => {
+          setDate(d);
+          setTab("workout");
+        }}
+      />
+      )}
+
       {tab === "progress" && <ProgressTab bodyweightLog={bodyweightLog} addWeight={addWeight} removeWeight={removeWeight} />}
 
       <div
