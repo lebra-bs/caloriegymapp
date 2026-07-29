@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Trash2, X, Plus, Pause, Play, Flag, Trophy, Check, Minus } from "lucide-react";
+import { Trash2, X, Plus, Pause, Play, Flag, Trophy, Check, Minus, Circle } from "lucide-react";
 import { COLORS, styles } from "../lib/theme";
 import { uid } from "../lib/dates";
 import ExerciseCombobox from "./ExerciseCombobox";
@@ -20,7 +20,7 @@ export default function ActiveWorkout({ routine, onFinish, onMinimize, onTick, m
       return {
         id: uid(),
         name: ex.name,
-        sets: sets.map((s) => ({ id: uid(), reps: s.reps, weight: s.weight || 0 })),
+        sets: sets.map((s) => ({ id: uid(), reps: s.reps, weight: s.weight || 0, done: false })),
       };
     })
   );
@@ -34,8 +34,6 @@ export default function ActiveWorkout({ routine, onFinish, onMinimize, onTick, m
   const [finished, setFinished] = useState(false);
   const [savedId, setSavedId] = useState(null);
   const savedTimerRef = useRef(null);
-  const [showFinish, setShowFinish] = useState(false);
-  const finishSentinelRef = useRef(null);
 
   useEffect(() => {
     if (running) {
@@ -50,23 +48,12 @@ export default function ActiveWorkout({ routine, onFinish, onMinimize, onTick, m
     return () => clearInterval(intervalRef.current);
   }, [running, onTick]);
 
-  useEffect(() => {
-    const el = finishSentinelRef.current;
-    if (!el) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setShowFinish(entry.isIntersecting),
-      { threshold: 0 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
   const addExerciseToWorkout = () => {
     if (!pendingExercise.trim()) return;
     if (exercises.some((e) => e.name.toLowerCase() === pendingExercise.trim().toLowerCase())) return;
     setExercises((prev) => [
       ...prev,
-      { id: uid(), name: pendingExercise.trim(), sets: [{ id: uid(), reps: 10, weight: 0 }] },
+      { id: uid(), name: pendingExercise.trim(), sets: [{ id: uid(), reps: 10, weight: 0, done: false }] },
     ]);
     setPendingExercise("");
   };
@@ -82,7 +69,7 @@ export default function ActiveWorkout({ routine, onFinish, onMinimize, onTick, m
         const lastSet = e.sets[e.sets.length - 1];
         return {
           ...e,
-          sets: [...e.sets, { id: uid(), reps: lastSet?.reps || 10, weight: lastSet?.weight || 0 }],
+          sets: [...e.sets, { id: uid(), reps: lastSet?.reps || 10, weight: lastSet?.weight || 0, done: false }],
         };
       })
     );
@@ -99,6 +86,15 @@ export default function ActiveWorkout({ routine, onFinish, onMinimize, onTick, m
     clearTimeout(savedTimerRef.current);
     savedTimerRef.current = setTimeout(() => setSavedId(null), 1200);
   }, []);
+
+  const toggleSetDone = (exId, setId) => {
+    setExercises((prev) =>
+      prev.map((e) => {
+        if (e.id !== exId) return e;
+        return { ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, done: !s.done } : s)) };
+      })
+    );
+  };
 
   const updateSet = (exId, setId, field, value) => {
     setExercises((prev) =>
@@ -175,7 +171,7 @@ export default function ActiveWorkout({ routine, onFinish, onMinimize, onTick, m
   }
 
   return (
-    <div style={{ paddingBottom: "80px" }}>
+    <div>
       {/* Floating timer */}
       <div
         onClick={handleTimeEdit}
@@ -240,6 +236,16 @@ export default function ActiveWorkout({ routine, onFinish, onMinimize, onTick, m
             <Minus size={14} />
           </button>
         )}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            handleFinish();
+          }}
+          style={{ background: "none", border: "none", cursor: "pointer", color: COLORS.rust, padding: 0 }}
+          aria-label="Finish workout"
+        >
+          <Flag size={14} />
+        </button>
       </div>
 
       {/* Routine name */}
@@ -277,19 +283,26 @@ export default function ActiveWorkout({ routine, onFinish, onMinimize, onTick, m
 
               <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginBottom: "8px" }}>
                 {ex.sets.map((st, i) => (
-                  <div
-                    key={st.id}
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      ...styles.mono,
-                      fontSize: "13px",
-                      padding: "4px 0",
-                      borderBottom: `1px solid ${COLORS.steel}`,
-                    }}
-                  >
-                    <span style={{ color: COLORS.chalkDim, minWidth: "40px" }}>Set {i + 1}</span>
+                    <div
+                      key={st.id}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        ...styles.mono,
+                        fontSize: "13px",
+                        padding: "4px 0",
+                        borderBottom: `1px solid ${COLORS.steel}`,
+                      }}
+                    >
+                      <button
+                        onClick={() => toggleSetDone(ex.id, st.id)}
+                        style={{ background: "none", border: "none", cursor: "pointer", color: st.done ? COLORS.olive : COLORS.chalkDim, padding: "4px 2px" }}
+                        aria-label={st.done ? "Mark set incomplete" : "Mark set complete"}
+                      >
+                        {st.done ? <Check size={14} /> : <Circle size={14} />}
+                      </button>
+                      <span style={{ color: st.done ? COLORS.steelLight : COLORS.chalkDim, minWidth: "40px", textDecoration: st.done ? "line-through" : "none" }}>Set {i + 1}</span>
                     <div style={{ display: "flex", alignItems: "center", gap: "4px", flex: 1, justifyContent: "center" }}>
                       <input
                         style={{ ...styles.input, width: "50px", textAlign: "center", padding: "5px" }}
@@ -364,29 +377,6 @@ export default function ActiveWorkout({ routine, onFinish, onMinimize, onTick, m
         </div>
       </div>
 
-      {/* Sentinel — detects when bottom content is in view */}
-      <div ref={finishSentinelRef} style={{ height: "1px" }} />
-
-      {showFinish && (
-        <button
-          onClick={handleFinish}
-          style={{
-            ...styles.btnPrimary(COLORS.rust),
-            position: "sticky",
-            bottom: "56px",
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "8px",
-            padding: "14px",
-            fontSize: "15px",
-            zIndex: 10,
-          }}
-        >
-          <Flag size={16} /> Finish workout
-        </button>
-      )}
     </div>
   );
 }
